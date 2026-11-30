@@ -1,0 +1,92 @@
+{
+  "openapi": "3.0.3",
+  "info": {"title": "Wallet API", "version": "1.0.0"},
+  "security": [{"ApiKey": []}],
+  "paths": {
+    "/api/v1/wallet": {
+      "post": {
+        "summary": "Deposit or withdraw funds",
+        "description": "The wallet must exist. Nonpositive amounts and withdrawals exceeding the balance are recorded as rejected payments.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["valletId", "operationType", "amount"],
+                "properties": {
+                  "valletId": {"type": "string", "format": "uuid", "example": "a2545111-558a-43c6-88be-aedeb18c7d17"},
+                  "operationType": {"type": "string", "enum": ["DEPOSIT", "WITHDRAW"]},
+                  "amount": {"type": "number", "format": "double", "example": 1000.5}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"$ref": "#/components/responses/Payment"},
+          "400": {"description": "Invalid request or wallet not found"},
+          "401": {"description": "Invalid or missing API key"},
+          "500": {"description": "Database error"}
+        }
+      }
+    },
+    "/api/v1/wallets/{id}": {
+      "get": {
+        "summary": "Get wallet balance",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {"$ref": "#/components/responses/Wallet"},
+          "400": {"description": "Invalid wallet ID"},
+          "401": {"description": "Invalid or missing API key"},
+          "404": {"description": "Wallet not found"},
+          "500": {"description": "Database error"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {"type": "apiKey", "in": "header", "name": "X-API-Key"}
+    },
+    "responses": {
+      "Payment": {
+        "description": "Completed or rejected payment",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["id", "walletId", "amount", "status", "beforeAmount", "afterAmount", "createdAt"],
+              "properties": {
+                "id": {"type": "string", "format": "uuid"},
+                "walletId": {"type": "string", "format": "uuid"},
+                "amount": {"type": "number", "format": "double"},
+                "status": {"type": "string", "enum": ["DONE", "REJECTED"]},
+                "beforeAmount": {"type": "number", "format": "double"},
+                "afterAmount": {"type": "number", "format": "double"},
+                "createdAt": {"type": "string", "format": "date-time"}
+              }
+            }
+          }
+        }
+      },
+      "Wallet": {
+        "description": "Wallet balance",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["walletId", "balance"],
+              "properties": {
+                "walletId": {"type": "string", "format": "uuid"},
+                "balance": {"type": "number", "format": "double", "minimum": 0}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
